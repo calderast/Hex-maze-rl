@@ -29,7 +29,7 @@ hexmaze/rl/
 Learns values over reward ports (1/2/3 or A/B/C) from binary reward outcomes (0 or 1).
 
 See the full port learning [README](port_learning/README.md) for detailed docs on all models,
-methods, and code examples, and the [40_Port_Value_Learning](../../../Tutorials/40_Port_Value_Learning.ipynb)
+methods, and code examples, and the [40_Port_Value_Learning](../../Tutorials/40_Port_Value_Learning.ipynb)
 tutorial to fit a model to a session and get each port's value per trial.
 
 | Model | Key idea | Free parameters |
@@ -65,7 +65,7 @@ Learns values over individual hexes from maze trajectories (the hex-by-hex path 
 and whether each trial was rewarded.
 
 See the full hex learning [README](hex_learning/README.md) for detailed docs, and the
-[50_Hex_Value_Learning](../../../Tutorials/50_Hex_Value_Learning.ipynb) tutorial for a walkthrough on real data.
+[50_Hex_Value_Learning](../../Tutorials/50_Hex_Value_Learning.ipynb) tutorial for a walkthrough on real data.
 
 A learner is a `BaseHexLearner` with a list of **update rules** (how experience changes hex values) and one
 **retrieval rule** (how the agent values each possible move).

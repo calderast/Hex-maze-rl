@@ -4,7 +4,7 @@ Learns a value for each hex of the maze from the paths the rat runs, and turns t
 
 **NOTE: hex learning agents are still in progress**
 
-Start with the tutorial: [50_Hex_Value_Learning](../../../../Tutorials/50_Hex_Value_Learning.ipynb).
+Start with the tutorial: [50_Hex_Value_Learning](../../../Tutorials/50_Hex_Value_Learning.ipynb).
 It covers fitting a model to a real session, looking at the learned hex values (and how they change
 after each trial), and animating learning, plus how to fit a session with barrier changes, get the value of every
 hex after each trial, get the value of where the rat is at every step, and compare models.
@@ -220,7 +220,7 @@ Tracking errors in a trajectory (e.g. a jump between two hexes that aren't neigh
 | `set_graph(maze)` | Swap in a new maze (e.g. on a barrier change) |
 | `critical_choice_points(start_port=None)` | The critical choice point(s) of the current maze |
 
-`fit_many(jobs)` (in `rl/fitting/optimize.py`) runs a dict of `{key: (learner class, fit_choices arguments)}` fits in parallel and returns
+`fit_many(jobs)` (in [`fitting/optimize.py`](../fitting/optimize.py)) runs a dict of `{key: (learner class, fit_choices arguments)}` fits in parallel and returns
 `{key: fitted learner}` (each fit runs its starting points one at a time, since the fits themselves are already in
 parallel).
 
@@ -233,7 +233,7 @@ parallel).
 ## How fitting works
 
 `fit_choices` fits the same way as the Daw lab's [em](https://github.com/ndawlab/em) package (the port learners fit
-the same way, see `fit_from_starts` in `rl/fitting/optimize.py`):
+the same way, see `fit_from_starts` in [`fitting/optimize.py`](../fitting/optimize.py)):
 
 - **Which parameters are fit**: `gamma` and `beta` for every learner, plus the parameters each of its update rules
   reads (each rule lists them in its `FIT_PARAMS`, e.g. `alpha` and `lam` for `TDLambdaRule`). Pass a value to fix a
@@ -251,7 +251,7 @@ the same way, see `fit_from_starts` in `rl/fitting/optimize.py`):
 
 `fit_choices_hierarchical(sessions, ...)` fits the same model to many sessions at once, hierarchically, like the Daw
 lab's em package (the EM method from [Huys et al. 2011](https://doi.org/10.1371/journal.pcbi.1002028), see
-`rl/fitting/hierarchical.py`). Each session gets its own parameters, but they're all drawn from one group distribution, which
+[`fitting/hierarchical.py`](../fitting/hierarchical.py)). Each session gets its own parameters, but they're all drawn from one group distribution, which
 we fit too. So a parameter a session can't pin down on its own (e.g. a learning rate it would fit at 1) gets pulled
 toward what's typical across sessions, while parameters it pins down well barely move.
 
@@ -333,7 +333,7 @@ Long fits can take a while, so pass `checkpoint="some_file.pkl"` to save the fit
 stops partway, running it again with the same file picks up where it left off (and if it already finished, gives
 back that fit).
 
-`fit_hierarchical` (in `rl/fitting/hierarchical.py`) is the general version: it takes one NLL function per session, so it
+`fit_hierarchical` (in [`fitting/hierarchical.py`](../fitting/hierarchical.py)) is the general version: it takes one NLL function per session, so it
 works for any model. `tests/test_hierarchical.py` checks that it gets the same answers as em.
 
 ## Things to watch out for

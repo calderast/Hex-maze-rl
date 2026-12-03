@@ -158,7 +158,7 @@ class BaseHexLearner:
             rules=[TDLambdaRule(), ModelBasedRule()],
             alpha=0.3, gamma=0.95, lam=0.3,      # TDLambdaRule reads these
             gamma_mb=0.8, a_T=0.1, a_mb=0.05,    # ModelBasedRule reads these
-            goal_conditioned_states=True,
+            goal_conditioned_states=True, directional_states=False,
         )
     """
 
