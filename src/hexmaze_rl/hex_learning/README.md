@@ -1,4 +1,4 @@
-# hexmaze.rl.hex_learning
+# hexmaze_rl.hex_learning
 
 Learns a value for each hex of the maze from the paths the rat runs, and turns those values into choices.
 
@@ -40,7 +40,7 @@ and once the rat reaches the port. Several rules can run on the same value table
 | Learner | Update rule(s) | Parameters (defaults) |
 |---|---|---|
 | `HexMazeTDLearner` | TD(λ) | `alpha=0.3`, `gamma=0.95`, `lam=0.0`, `beta=1.0` |
-| `KrauszDualLearner` | TD(λ) + model-based memory trace (Krausz et al. 2023) | + `gamma_mb=0.9`, `a_T=0.1`, `a_mb=0.1` |
+| `KrauszDualLearner` | TD(λ) + model-based memory trace ([Krausz et al. 2023](https://doi.org/10.1016/j.neuron.2023.07.017)) | + `gamma_mb=0.9`, `a_T=0.1`, `a_mb=0.1` |
 | `SWRDualLearner` | TD(λ) + SWR replay | + `a_swr=0.1` |
 | `PersistenceLearner` | none (only `PersistenceRule`, see Choice rules) | `persistence=0.0` (the only parameter that gets fit) |
 | `BaseHexLearner` | any list you pass as `rules=` | whatever those rules read |
@@ -72,7 +72,7 @@ V(hex) <- V(hex) + alpha * td_error * e(hex)        # e(hex) += 1 on visit, deca
 
 `lam = 0` is TD(0): value creeps back one hex per traversal. `lam = 1` is Monte Carlo.
 
-**`ModelBasedRule`** (Krausz et al.): keeps a memory trace `m` of where the rat has been this trial, averages it
+**`ModelBasedRule`** ([Krausz et al. 2023](https://doi.org/10.1016/j.neuron.2023.07.017)): keeps a memory trace `m` of where the rat has been this trial, averages it
 into a persistent map `T(port, state)` when the rat reaches a port, then moves every state linked to that port
 toward the reward.
 
@@ -179,7 +179,7 @@ Use exactly one of these:
 ## Other options
 
 - **`priors`**: starting values. `None` (all 0, default), `"uniform"` (0.5 at ports, decaying by `gamma` per hex
-  of empty-maze distance), `("flat", value)` (every hex starts at `value`, e.g. `("flat", 0.2)` matches Tim's paper),
+  of empty-maze distance), `("flat", value)` (every hex starts at `value`, e.g. `("flat", 0.2)` matches [Krausz et al. 2023](https://doi.org/10.1016/j.neuron.2023.07.017)),
   or `[pA, pB, pC]` (like `"uniform"` but with your own port values). With directional states, a move only gets the
   value of the ports it heads toward.
 - **`beta`**: softmax inverse temperature for choices. Higher beta means the agent more reliably picks the
@@ -283,7 +283,7 @@ rat_fit.group_params(rat="IM-1871")  # the group distribution for IM-1871's sess
 rat_fit.group_effect_tests           # each effect's standard error, t value and p-value (is it different from 0?)
 ```
 
-To give each rat its own group distribution (its own group mean and its own spread, the way Krausz et al. 2023 fit
+To give each rat its own group distribution (its own group mean and its own spread, the way [Krausz et al. 2023](https://doi.org/10.1016/j.neuron.2023.07.017) fit
 each rat), pass `groups`: {session key: its group}. This gives back one fit per group. It's the same as fitting each
 rat on its own, but every rat's sessions run in parallel. Covariates then work within each rat (e.g. a session type
 covariate gives each rat its own barrier vs probability effect). Each rat needs more sessions than it has group means
@@ -336,6 +336,23 @@ back that fit).
 `fit_hierarchical` (in [`fitting/hierarchical.py`](../fitting/hierarchical.py)) is the general version: it takes one NLL function per session, so it
 works for any model. `tests/test_hierarchical.py` checks that it gets the same answers as em.
 
+### Saving fits
+
+`save_hierarchical_fit(folder, fits, ...)` saves a hierarchical fit (one `HierarchicalFit`, or a dict of them from a
+fit with `groups`) as plain CSV and JSON files, which still open after the code changes (a pickle of the fit doesn't):
+each group's iBIC and group distribution, each session's parameters and how well it pins them down (from its Hessian),
+the starting points, the EM history, and which code and data made the fit. With `sessions`, it also saves the
+probability of every scored choice. `load_hierarchical_fit(folder)` loads it back as `{"fit": what's in fit.json}` plus
+one DataFrame per table. See [`fitting/saving.py`](../fitting/saving.py) for what's in each file.
+
+```python
+save_hierarchical_fit("fits/krausz_td0", rat_fits, sessions=sessions, learner_class=KrauszDualLearner,
+                      model_args=dict(lam=0.0, score_at="junctions"), group_name="rat")
+saved = load_hierarchical_fit("fits/krausz_td0")
+saved["rats"]            # each rat's iBIC (rats.csv)
+saved["session_params"]  # each session's parameters (session_params.csv)
+```
+
 ## Things to watch out for
 
 - A learner remembers what it has learned and where it is in the session, so call `reset()` before running
@@ -348,23 +365,3 @@ works for any model. `tests/test_hierarchical.py` checks that it gets the same a
   (each worker process prints its own).
 - To check that a fit recovers the parameters you simulated with, simulate with `no_backtrack=False`. With the
   default (`True`), the agent never goes back to a hex it already visited that trial, but a fit assumes it could.
-
-## Quick start
-
-```python
-from hexmaze import plot_hex_maze
-from hexmaze.rl import KrauszDualLearner
-
-# trajectories, rewards, mazes, trials_per_block loaded from a session (see the tutorial)
-session_data = dict(trajectories=trajectories, rewards=rewards,
-                    mazes=mazes, trials_per_block=trials_per_block)
-
-learner = KrauszDualLearner.fit_choices(
-    maze=mazes[0], **session_data, lam=0.0, score_at="junctions",
-    directional_states=True,  # one value per direction of travel (the default)
-)
-print(learner.choice_bic_)
-
-learner.learn(**session_data)
-plot_hex_maze(learner.graph, color_by=learner.get_state_values(start_port="A"))
-```

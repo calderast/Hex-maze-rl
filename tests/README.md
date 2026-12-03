@@ -1,20 +1,15 @@
 # Tests
 
-Run from the repo with:
+Run `pytest tests/` from the repo, after the development install (see [Installation](../README.md#installation)).
 
-```sh
-pip install -e ".[test]"  # once, to get pytest
-pytest tests/
-```
-
-`test_hierarchical.py` checks that our hierarchical fitting (`src/hexmaze/rl/fitting/hierarchical.py`) gets the same
+`test_hierarchical.py` checks that our hierarchical fitting (`src/hexmaze_rl/fitting/hierarchical.py`) gets the same
 answers as the Daw lab's em package on em's reference data (the E-step, and the whole EM fit with a covariate, with
 and without a full covariance, the standard errors of the effects, and leave-one-subject-out cross validation). It
 also checks what we added on top of em: groups (each rat its own group distribution), text covariates, checkpoints,
 the starting points saved from the first EM iteration, and `fit_choices_hierarchical` with groups.
 
 `test_saving.py` checks saving a hierarchical fit as plain files and loading it back
-(`src/hexmaze/rl/fitting/saving.py`): every table says the same thing as the fit itself (each group's iBIC, each
+(`src/hexmaze_rl/fitting/saving.py`): every table says the same thing as the fit itself (each group's iBIC, each
 session's parameters and NLL, the starting points, and the probability of every scored choice), and fit.json records
 which data each session came from.
 
