@@ -1,0 +1,11 @@
+.ipynb_checkpoints/
+**/__pycache__/
+.DS_Store
+venv/
+dist/
+build/
+src/*.egg-info/
+
+# Saved learning animations
+animations/
+Tutorials/animations/

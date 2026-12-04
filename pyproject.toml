@@ -1,0 +1,44 @@
+[build-system]
+requires = ["setuptools>=68.0", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "hex-maze-rl"
+version = "0.1.0"
+description = "Reinforcement learning agents for the hex maze fit to behavioral and neural data: TD, model-based, and hippocampal-replay-driven agents with swappable value retrieval and choice rules, maximum likelihood and hierarchical (EM) fitting."
+readme = "README.md"
+requires-python = ">=3.9"
+license = "MIT"
+authors = [
+    { name="Stephanie Crater", email="stephcrater@berkeley.edu" },
+]
+classifiers = [
+    "Programming Language :: Python :: 3",
+    "Operating System :: OS Independent",
+    "Intended Audience :: Science/Research",
+]
+dependencies = [
+    "hex-maze-neuro>=1.1.9",
+    "networkx>=3.3",
+    "matplotlib",
+    "numpy>=2.0.0",
+    "pandas",
+    "scipy",
+]
+
+[project.optional-dependencies]
+test = ["pytest"]
+
+[project.urls]
+"Homepage" = "https://github.com/calderast/hex-maze-rl"
+"Bug Tracker" = "https://github.com/calderast/hex-maze-rl/issues"
+
+[tool.setuptools]
+package-dir = {"" = "src"}
+
+[tool.setuptools.packages.find]
+where = ["src"]
+include = ["hexmaze_rl*"]
+
+[tool.black]
+line-length = 120

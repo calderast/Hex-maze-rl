@@ -14,7 +14,7 @@ import copy
 import numpy as np
 import pandas as pd
 
-from ...utils import REWARD_PORTS, resolve_port
+from hexmaze.utils import REWARD_PORTS, resolve_port
 from ..fitting import bic, fit_from_starts
 
 PORT_NAMES = {1: "A", 2: "B", 3: "C"}

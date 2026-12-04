@@ -21,7 +21,7 @@ start at a port, so its outcome goes in every table that has the reached port as
 
 import copy
 
-from ...utils import REWARD_PORTS, resolve_port
+from hexmaze.utils import REWARD_PORTS, resolve_port
 from .base import PortLearner
 
 

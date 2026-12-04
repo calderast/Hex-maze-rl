@@ -9,9 +9,9 @@ save_hierarchical_fit writes one folder per fit:
     fit.json                what was fit: the learner and its model arguments (as text), each fitted parameter and
                             its kind ("unit", "positive" or "real", see optimize.py), whether it was cross validated,
                             the git commit (and whether src/ had changes that weren't committed yet), the versions of
-                            Python and the packages it ran with, the file each session came from with a hash of its
-                            contents (so we can tell if a file changed later), and anything else we pass in `info`
-                            (e.g. the fit settings)
+                            Python, hexmaze_rl, hexmaze and the other packages it ran with, the file each session
+                            came from with a hash of its contents (so we can tell if a file changed later), and
+                            anything else we pass in `info` (e.g. the fit settings)
     {group_name}s.csv       one row per group (e.g. rats.csv, one row per rat): iBIC, log marginal likelihood,
                             held-out NLL (with cross validation), sessions, whether it converged, and how many EM
                             iterations it took. With the sessions, also the choices scored and p(choice)
@@ -69,7 +69,7 @@ from .optimize import _FROM_UNBOUNDED, _TO_UNBOUNDED
 __all__ = ["save_hierarchical_fit", "load_hierarchical_fit"]
 
 # The repo this package lives in (if it's a git checkout), to save which commit made a fit
-_REPO = Path(__file__).resolve().parents[4]
+_REPO = Path(__file__).resolve().parents[3]
 
 # The parts of a session a hex learner's choice_nll uses
 _SESSION_FIELDS = ["trajectories", "rewards", "replayed_hexes", "swept_hexes", "mazes", "trials_per_block"]
@@ -94,18 +94,19 @@ def _describe(model_args):
 def _code():
     """
     Get which code is running: the git commit and whether src/ has changes that aren't committed yet (if this
-    package is a git checkout), and the package version.
+    package is a git checkout), and the versions of this package and of hexmaze.
     """
     code = {"commit": None, "src changed since commit": None}
     if (_REPO / ".git").exists():
         commit = subprocess.run(["git", "rev-parse", "HEAD"], cwd=_REPO, capture_output=True, text=True)
         changed = subprocess.run(["git", "status", "--porcelain", "src"], cwd=_REPO, capture_output=True, text=True)
         code = {"commit": commit.stdout.strip() or None, "src changed since commit": bool(changed.stdout.strip())}
-    # The package is installed as hex-maze-neuro (see pyproject.toml)
-    try:
-        code["hexmaze version"] = metadata.version("hex-maze-neuro")
-    except metadata.PackageNotFoundError:
-        code["hexmaze version"] = None
+    # The versions of this package and of hexmaze (installed as hex-maze-rl and hex-maze-neuro)
+    for name, package in [("hexmaze_rl version", "hex-maze-rl"), ("hexmaze version", "hex-maze-neuro")]:
+        try:
+            code[name] = metadata.version(package)
+        except metadata.PackageNotFoundError:
+            code[name] = None
     return code
 
 

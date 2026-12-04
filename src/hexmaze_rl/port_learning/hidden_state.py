@@ -27,7 +27,7 @@ from itertools import permutations
 
 import numpy as np
 
-from ...utils import REWARD_PORTS, resolve_port
+from hexmaze.utils import REWARD_PORTS, resolve_port
 from .base import PortLearner
 
 

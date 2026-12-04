@@ -1,5 +1,5 @@
 """
-Check saving a hierarchical fit as plain files and loading it back (src/hexmaze/rl/fitting/saving.py):
+Check saving a hierarchical fit as plain files and loading it back (src/hexmaze_rl/fitting/saving.py):
     test_saved_fit_matches_the_fit    every table we load back says the same thing as the fit itself (each group's
                                       iBIC, each session's parameters and NLL, the starting points, and the
                                       probability of every scored choice), and fit.json has which data each session
@@ -15,7 +15,7 @@ import numpy as np
 import pytest
 
 from hexmaze import create_empty_hex_maze
-from hexmaze.rl import HexMazeTDLearner, load_hierarchical_fit, save_hierarchical_fit
+from hexmaze_rl import HexMazeTDLearner, load_hierarchical_fit, save_hierarchical_fit
 
 
 def test_saved_fit_matches_the_fit(tmp_path):

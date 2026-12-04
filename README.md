@@ -1,18 +1,29 @@
 # hex-maze-rl
 
-Reinforcement learning models of rats' behavior in the hex maze task developed by the Berke Lab at UCSF:
+Reinforcement learning agents fit to animal behavior. The agents learn values from experience, they're built from
+swappable parts, and we fit them to rats' choices to test which learning rules explain what the rats actually do.
 
-- **Port value learning**: how the rat learns each reward port's value from the outcomes of its choices
-  (Rescorla-Wagner, Bayesian, and hidden state models)
-- **Hex value learning**: how the rat learns a value for each hex of the maze from the paths it runs (TD(λ), a
-  model-based memory trace, learning from SWR replay, and reading values through theta sweeps), and a persistence
-  bias toward repeating past choices
-- **Fitting**: fitting models to the rat's choices (or rewards), and hierarchically across many sessions (EM with a
-  Laplace approximation, replicating the Daw lab's em package), with iBIC and leave-one-session-out cross validation
+- **Agents built from composable rules.** A learner holds a value table and steps through the rat's own paths.
+  *Update rules* decide how experience changes values (TD(λ), a model-based memory trace, and learning from replay).
+  *Retrieval rules* decide how values turn into the value of each possible move (from the next state, or from the
+  states the rat represented during hippocampal theta sweeps). *Choice rules* add biases that don't come from value
+  (e.g. a habit of repeating past choices). A new mechanism is a new rule, and its parameters get fit like any other.
+- **Neural data inside the model.** The states the rat represented during theta sweeps and sharp-wave ripple replay
+  go straight into the agents' choices and learning, so the models can test what those representations do.
+- **Fitting to behavior.** Each model's parameters are fit by maximum likelihood of the rat's choices, in unbounded
+  space, from several starting points in parallel.
+- **Hierarchical fitting and model comparison.** Many sessions are fit at once with EM and a Laplace approximation
+  ([Huys et al. 2011](https://doi.org/10.1371/journal.pcbi.1002028)), reimplementing the Daw lab's em package and
+  tested against its reference answers. It gives each animal its own group distribution, tests covariates, and
+  compares models by integrated BIC and leave-one-session-out cross validation.
+- **Bandit-style models** of the three reward ports: Rescorla-Wagner, Bayesian, and a hidden-state model that infers
+  which port has which reward probability.
+- **Reproducible fits.** Fits are saved as plain files that record the git commit, the package versions, and which
+  data files they came from (with a hash of each).
 
-The maze itself (maze configurations, distances, plotting) comes from
-[hexmaze](https://github.com/calderast/Hex-maze) (on PyPI as [hex-maze-neuro](https://pypi.org/project/hex-maze-neuro/)). This code used to be `hexmaze.rl`,
-and was split out of that repo with its history.
+The task: rats run a hex maze between three reward ports whose reward probabilities and barriers change across
+blocks (developed by the Berke Lab at UCSF). The maze itself comes from [hexmaze](https://github.com/calderast/Hex-maze)
+(on PyPI as [hex-maze-neuro](https://pypi.org/project/hex-maze-neuro/)), which this code was split out of.
 
 **The models are still in progress.**
 
@@ -63,7 +74,7 @@ hex-maze-rl/
 │   │   ├── rescorla_wagner.py       # RescorlaWagner
 │   │   ├── bayesian.py              # BayesianPortLearner
 │   │   ├── hidden_state.py          # HiddenStatePortLearner
-│   │   └── bayesian_hidden_state.py # BayesianHiddenStatePortLearner (in progress)
+│   │   └── bayesian_hidden_state.py # BayesianHiddenStatePortLearner (experimental)
 │   ├── hex_learning/           # learns values over hexes, from the paths the rat runs
 │   │   ├── base_learner.py          # BaseHexLearner
 │   │   ├── td_learner.py            # HexMazeTDLearner
