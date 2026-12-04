@@ -53,10 +53,10 @@ import matplotlib.pyplot as plt
 from matplotlib import animation
 from matplotlib.colors import LinearSegmentedColormap
 
-from ...utils import create_empty_hex_maze, maze_to_graph
-from ...core import get_safe_hex_distance, get_pairwise_distance_matrix, get_critical_choice_points
-from ...utils import REWARD_PORTS, resolve_port
-from ...plotting import plot_hex_maze
+from hexmaze.utils import create_empty_hex_maze, maze_to_graph
+from hexmaze.core import get_safe_hex_distance, get_pairwise_distance_matrix, get_critical_choice_points
+from hexmaze.utils import REWARD_PORTS, resolve_port
+from hexmaze.plotting import plot_hex_maze
 from ..fitting import bic, fit_from_starts, fit_hierarchical
 from .retrieval_rules import LocalRetrieval, pool_sweeps
 
@@ -158,7 +158,7 @@ class BaseHexLearner:
             rules=[TDLambdaRule(), ModelBasedRule()],
             alpha=0.3, gamma=0.95, lam=0.3,      # TDLambdaRule reads these
             gamma_mb=0.8, a_T=0.1, a_mb=0.05,    # ModelBasedRule reads these
-            goal_conditioned_states=True,
+            goal_conditioned_states=True, directional_states=False,
         )
     """
 

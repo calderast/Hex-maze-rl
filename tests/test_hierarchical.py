@@ -1,5 +1,5 @@
 """
-Check our hierarchical fitting (src/hexmaze/rl/fitting/hierarchical.py).
+Check our hierarchical fitting (src/hexmaze_rl/fitting/hierarchical.py).
 
 Replicating the Daw lab's em package: the reference answers in em_reference/ are from em
 (Julia), and come with em-jax (https://github.com/ndawlab/em-jax, see em_reference/README.md).
@@ -33,8 +33,8 @@ import pytest
 from scipy.special import expit, logit, ndtr
 
 from hexmaze import create_empty_hex_maze
-from hexmaze.rl import HexMazeTDLearner
-from hexmaze.rl.fitting.hierarchical import _SessionPosterior, _design_matrix, _fit_session, fit_hierarchical
+from hexmaze_rl import HexMazeTDLearner
+from hexmaze_rl.fitting.hierarchical import _SessionPosterior, _design_matrix, _fit_session, fit_hierarchical
 
 EM_REFERENCE = Path(__file__).parent / "em_reference"
 

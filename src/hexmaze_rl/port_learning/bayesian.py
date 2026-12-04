@@ -27,7 +27,7 @@ import copy
 import numpy as np
 from scipy import stats
 
-from ...utils import REWARD_PORTS, resolve_port
+from hexmaze.utils import REWARD_PORTS, resolve_port
 from .base import PortLearner
 
 

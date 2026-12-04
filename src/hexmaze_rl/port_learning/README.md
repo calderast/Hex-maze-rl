@@ -11,9 +11,9 @@ port_learning/
 └── bayesian_hidden_state.py # BayesianHiddenStatePortLearner (in progress)
 ```
 
-Start with [Port Value Learning](../../../../Tutorials/40_Port_Value_Learning.ipynb) to fit a model to a session and get
-each port's value per trial. See [Port Value Models](../../../../Tutorials/41_Port_Value_Models.ipynb) for each model's
-equations and comparing models, and [Port Value Models Extended](../../../../Tutorials/42_Port_Value_Models_Extended.ipynb)
+Start with [Port Value Learning](../../../Tutorials/40_Port_Value_Learning.ipynb) to fit a model to a session and get
+each port's value per trial. See [Port Value Models](../../../Tutorials/41_Port_Value_Models.ipynb) for each model's
+equations and comparing models, and [Port Value Models Extended](../../../Tutorials/42_Port_Value_Models_Extended.ipynb)
 for fitting to rewards, uncertainty, and what each parameter does.
 
 ## Models
@@ -143,7 +143,7 @@ Fixed settings go to the fits as keyword arguments, e.g. `fit_choices(ports, rew
 returns a DataFrame with one row per trial: the start port, port and reward, each port's value at the start of the
 trial (the values the rat chose with), and the model's probability of choosing each port. With `per_start_port`, the
 values are from the start port's table, and there's also a column for every table's values (`B from A`, ...). See
-[Port Value Learning](../../../../Tutorials/40_Port_Value_Learning.ipynb).
+[Port Value Learning](../../../Tutorials/40_Port_Value_Learning.ipynb).
 
 ```python
 fit = RescorlaWagner.fit_choices(ports, rewards)
@@ -167,10 +167,10 @@ values = port_values_per_trial(fit, ports, rewards)
 | `get_stds()` | SD for all ports as `{port: std}` |
 | `get_state_posteriors()` | Belief over each permutation: list of `{"assignment": {port: p}, "probability": float}` |
 
-## Quick Start
+## Examples
 
 ```python
-from hexmaze.rl.port_learning import (
+from hexmaze_rl.port_learning import (
     RescorlaWagner,
     BayesianPortLearner,
     HiddenStatePortLearner,
@@ -214,18 +214,16 @@ for state in hs.get_state_posteriors():
 ## Model Comparison with BIC
 
 Each model's free parameters are fit by minimizing negative log-likelihood (NLL) over the port visit / reward sequence.
-The fit works the same way as the hex learners' (see `fit_from_starts` in `rl/fitting/optimize.py`): each parameter is fit as
-an unbounded number (the logit of a parameter between 0 and 1, and the log of one above 0), from `n_starts=8`
-starting points, keeping the best fit (the likelihood can have more than one local optimum).
+They're fit the same way as the hex learners (see [How fitting works](../hex_learning/README.md#how-fitting-works)):
+each parameter is fit as an unbounded number, from several starting points, keeping the best fit.
 
-All models expose `.reward_nll_`/`.choice_nll_` and `.reward_bic_`/`.choice_bic_` after fitting. 
+All models expose `.reward_nll_`/`.choice_nll_` and `.reward_bic_`/`.choice_bic_` after fitting.
 
 We can compare the fit of different models using Bayesian Information Criterion (BIC).
 
 BIC = k·ln(n) + 2·NLL penalizes extra parameters so models with different numbers of free parameters can be compared on the same scale (lower is better).
 
 All of our models only have 2 free parameters (for now) so we can also just compare NLL.
-
 
 ```python
 bics = {

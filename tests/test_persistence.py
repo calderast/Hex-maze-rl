@@ -1,5 +1,5 @@
 """
-Check PersistenceRule (src/hexmaze/rl/hex_learning/choice_rules.py), the bias toward repeating the move the rat
+Check PersistenceRule (src/hexmaze_rl/hex_learning/choice_rules.py), the bias toward repeating the move the rat
 made the last time it was in the same state. Both tests use PersistenceLearner (persistence only, no value learning,
 so every value stays 0):
     test_persistence_favors_the_last_turn_at_a_junction   the softmax gets exactly the persistence bonus, and only
@@ -16,7 +16,7 @@ import numpy as np
 import pytest
 
 from hexmaze import create_empty_hex_maze
-from hexmaze.rl import BaseHexLearner, PersistenceLearner
+from hexmaze_rl import BaseHexLearner, PersistenceLearner
 
 
 def first_junction_turn(learner, path):
