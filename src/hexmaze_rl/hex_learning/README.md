@@ -313,29 +313,6 @@ rat_fits = KrauszDualLearner.fit_choices_hierarchical(sessions, groups=..., cros
 held_out = sum(sum(fit.held_out_nll.values()) for fit in rat_fits.values())  # lower is better
 ```
 
-### Fitting to dopamine
-
-`fit_dopamine_hierarchical(sessions, ...)` fits the learner to the rat's dopamine instead of its choices, like Krausz
-et al. 2023's dopamine regression. The dopamine at each hex is modeled as a linear function of the value of the state
-the rat is in there, plus noise:
-
-    DA = da_intercept + da_slope * V(state) + noise,   noise ~ Normal(0, da_sd^2)
-
-V(state) is read right before the rat leaves that hex (so before that move updates anything), and the port the rat
-runs to isn't scored (there's no move out of it). Each session fits the learning parameters (not beta, which only
-affects choices) and `da_intercept`, `da_slope` and `da_sd`, and every one of them gets a group distribution.
-`da_intercept` and `da_slope` can be any number. Each session needs a `dopamine` entry (see
-[Data format](#data-format)), in the same units in every session (e.g. z-scored within each session), since they all
-share one group distribution. Groups, covariates and `cross_validate` work the same as for choices.
-
-```python
-rat_fits = KrauszDualLearner.fit_dopamine_hierarchical(
-    sessions, groups={key: key[0] for key in sessions}, lam=0.0,  # each session has a "dopamine" entry
-)
-rat_fits["IM-1871"].group_params()                   # including da_slope: how dopamine follows value
-rat_fits["IM-1871"].learners[key].dopamine_nll(...)  # record=True for each hex's value, dopamine and prediction
-```
-
 How it works:
 - Each parameter is fit as an unbounded number (see [How fitting works](#how-fitting-works)), and across sessions
   these are normally distributed (with a separate mean and sd for each parameter, or a full covariance with
@@ -363,14 +340,40 @@ back that fit).
 `fit_hierarchical` (in [`fitting/hierarchical.py`](../fitting/hierarchical.py)) is the general version: it takes one NLL function per session, so it
 works for any model. `tests/test_hierarchical.py` checks that it gets the same answers as em.
 
+### Fitting to dopamine
+
+`fit_dopamine_hierarchical(sessions, ...)` fits the learner to the rat's dopamine instead of its choices, like the
+dopamine regression in [Krausz et al. 2023](https://doi.org/10.1016/j.neuron.2023.07.017). The dopamine at each hex is
+modeled as a linear function of the value of the state the rat is in there, plus noise:
+
+```text
+DA = da_intercept + da_slope * V(state) + noise,   noise ~ Normal(0, da_sd^2)
+```
+
+V(state) is read right before the rat leaves that hex (so before that move updates anything), and the port the rat
+runs to isn't scored (there's no move out of it). Each session fits the learning parameters (not beta, which only
+affects choices) and `da_intercept`, `da_slope` and `da_sd`, and every one of them gets a group distribution.
+`da_intercept` and `da_slope` can be any number. Each session needs a `dopamine` entry (see
+[Data format](#data-format)), in the same units in every session (e.g. z-scored within each session), since they all
+share one group distribution. Groups, covariates and `cross_validate` work the same as for choices.
+
+```python
+rat_fits = KrauszDualLearner.fit_dopamine_hierarchical(
+    sessions, groups={key: key[0] for key in sessions}, lam=0.0,  # each session has a "dopamine" entry
+)
+rat_fits["IM-1871"].group_params()                   # including da_slope: how dopamine follows value
+rat_fits["IM-1871"].learners[key].dopamine_nll(...)  # record=True for each hex's value, dopamine and prediction
+```
+
 ### Saving fits
 
-`save_hierarchical_fit(folder, fits, ...)` saves a hierarchical fit (one `HierarchicalFit`, or a dict of them from a
-fit with `groups`) as plain CSV and JSON files, which still open after the code changes (a pickle of the fit doesn't):
-each group's iBIC and group distribution, each session's parameters and how well it pins them down (from its Hessian),
-the starting points, the EM history, and which code and data made the fit. With `sessions`, it also saves the
-probability of every scored choice. `load_hierarchical_fit(folder)` loads it back as `{"fit": what's in fit.json}` plus
-one DataFrame per table. See [`fitting/saving.py`](../fitting/saving.py) for what's in each file.
+`save_hierarchical_fit(folder, fits, ...)` saves a hierarchical fit (one `HierarchicalFit`, or a dict of them from a fit
+with `groups`) as plain CSV and JSON files, which still open after the code changes (a pickle of the fit doesn't): each
+group's iBIC and group distribution, each session's parameters and how well it pins them down (from its Hessian), the
+starting points, the EM history, and which code and data made the fit. With `sessions`, it also saves the probability of
+every scored choice (or for a fit to dopamine, the value, dopamine and predicted dopamine at every scored hex).
+`load_hierarchical_fit(folder)` loads it back as `{"fit": what's in fit.json}` plus one DataFrame per table. See
+[`fitting/saving.py`](../fitting/saving.py) for what's in each file.
 
 ```python
 save_hierarchical_fit("fits/krausz_td0", rat_fits, sessions=sessions, learner_class=KrauszDualLearner,

@@ -1,27 +1,29 @@
 """
 saving.py
 
-Save a hierarchical fit (from fit_hierarchical or a learner's fit_choices_hierarchical) as plain files (CSV and
-JSON), and load it back. Plain files still open after the code changes (a pickle of the fit doesn't), and they say
-which code and data made the fit, so we can tell when a fit is out of date.
+Save a hierarchical fit (from fit_hierarchical, or a learner's fit_choices_hierarchical or fit_dopamine_hierarchical)
+as plain files (CSV and JSON), and load it back. Plain files still open after the code changes (a pickle of the fit
+doesn't), and they say which code and data made the fit, so we can tell when a fit is out of date.
 
 save_hierarchical_fit writes one folder per fit:
-    fit.json                what was fit: the learner and its model arguments (as text), each fitted parameter and
-                            its kind ("unit", "positive" or "real", see optimize.py), whether it was cross validated,
-                            the git commit (and whether src/ had changes that weren't committed yet), the versions of
-                            Python, hexmaze_rl, hexmaze and the other packages it ran with, the file each session
-                            came from with a hash of its contents (so we can tell if a file changed later), and
-                            anything else we pass in `info` (e.g. the fit settings)
+    fit.json                what was fit: the learner and its model arguments (as text), what it was fit to (choices or
+                            dopamine, for a hex learner), each fitted parameter and its kind ("unit", "positive" or
+                            "real", see optimize.py), whether it was cross validated, the git commit (and whether src/
+                            had changes that weren't committed yet), the versions of Python, hexmaze_rl, hexmaze and the
+                            other packages it ran with, the file each session came from with a hash of its contents (so
+                            we can tell if a file changed later), and anything else we pass in `info` (e.g. the fit
+                            settings)
     {group_name}s.csv       one row per group (e.g. rats.csv, one row per rat): iBIC, log marginal likelihood,
                             held-out NLL (with cross validation), sessions, whether it converged, and how many EM
-                            iterations it took. With the sessions, also the choices scored and p(choice)
+                            iterations it took. With the sessions, also the choices scored and p(choice) (or for a
+                            fit to dopamine, the hexes scored)
     group_params.csv        one row per group and parameter: the group median, 5th and 95th percentiles (normal
                             units), and the group mean and sd (unbounded numbers, see HierarchicalFit.group_params)
     session_params.csv      one row per session: each parameter, the NLL, the held-out NLL (with cross validation),
                             and how well the session pins down each parameter: its posterior sd (unbounded numbers)
                             and the 95% interval that gives (normal units), and whether its Hessian had to be
                             clipped (see _fit_session in hierarchical.py). With the sessions, also the choices
-                            scored and p(choice)
+                            scored and p(choice) (or for a fit to dopamine, the hexes scored)
     session_posteriors.csv  one row per session and pair of parameters: the Hessian, the posterior covariance (its
                             inverse), and the posterior correlation, all in unbounded numbers. The diagonal says how
                             well the session pins down each parameter, and a strong correlation means two
@@ -37,6 +39,9 @@ save_hierarchical_fit writes one folder per fit:
     choices.csv             (only with the sessions, for hex learners) one row per scored choice: the trial (counting
                             from 0), the hex the rat came from, the hex it chose from, the hex it moved to, and the
                             probability the model gave that move (with the session at its own fitted parameters)
+    dopamine.csv            (only with the sessions, for a fit to dopamine) one row per scored hex: the trial and step
+                            (counting from 0), the hex, the value of the state the rat was in there, the dopamine,
+                            and the dopamine the regression predicts (with the session at its own fitted parameters)
 
 p(choice) = exp(-NLL / choices scored), the geometric mean of the probability of each choice.
 
@@ -71,8 +76,11 @@ __all__ = ["save_hierarchical_fit", "load_hierarchical_fit"]
 # The repo this package lives in (if it's a git checkout), to save which commit made a fit
 _REPO = Path(__file__).resolve().parents[3]
 
-# The parts of a session a hex learner's choice_nll uses
-_SESSION_FIELDS = ["trajectories", "rewards", "replayed_hexes", "swept_hexes", "mazes", "trials_per_block"]
+# The parts of a session a hex learner's choice_nll and dopamine_nll use
+_SESSION_FIELDS = {
+    "choices": ["trajectories", "rewards", "replayed_hexes", "swept_hexes", "mazes", "trials_per_block"],
+    "dopamine": ["trajectories", "rewards", "dopamine", "replayed_hexes", "mazes", "trials_per_block"],
+}
 
 
 def _session_label(key):
@@ -132,18 +140,26 @@ def _data(data_files):
     return {"folder": str(shown_folder), "files": files}
 
 
-def _session_choices(job):
-    """Get the probability of each scored choice in one session, at its fitted parameters (run in its own process)."""
-    learner, data, score_at, fit_nll = job
+def _replay_session(job):
+    """
+    Replay one session at its fitted parameters (run in its own process): get the probability of each scored choice
+    for a fit to choices, or the value, dopamine and predicted dopamine at each scored hex for a fit to dopamine.
+    """
+    learner, data, fit_to, score_at, fit_nll = job
     # Don't show the warnings from the data (e.g. tracking errors) again (the fit already did)
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")
-        nll, choices = learner.choice_nll(**data, record=True, score_at=score_at)
+        if fit_to == "dopamine":
+            nll, rows = learner.dopamine_nll(**data, record=True)
+        else:
+            nll, rows = learner.choice_nll(**data, record=True, score_at=score_at)
     # Replaying the session should give the same NLL as the fit
     if not np.isclose(nll, fit_nll):
         raise ValueError(f"Replaying the session gave an NLL of {nll}, but the fit found {fit_nll}")
+    if fit_to == "dopamine":
+        return rows
     return [{"trial": choice["trial"], "entry": choice["entry"], "hex": choice["hex"], "choice": choice["choice"],
-             "probability": choice["probability"]} for choice in choices]
+             "probability": choice["probability"]} for choice in rows]
 
 
 def save_hierarchical_fit(folder, fits, sessions=None, learner_class=None, model_args=None, data_files=None,
@@ -155,8 +171,10 @@ def save_hierarchical_fit(folder, fits, sessions=None, learner_class=None, model
         folder (str or Path): Where to save it (made if it doesn't exist)
         fits (dict or HierarchicalFit): {group: HierarchicalFit} from a fit with groups, or one HierarchicalFit
         sessions (dict, optional): {session key: session}, the data the fit was fit to (the same dict passed to
-            fit_choices_hierarchical). With these, we also save each session's choices scored and p(choice), and
-            the probability of every scored choice (choices.csv). This replays every session, so it takes a while
+            fit_choices_hierarchical or fit_dopamine_hierarchical). With these, we also save each session's choices
+            scored and p(choice), and the probability of every scored choice (choices.csv), or for a fit to dopamine,
+            each session's hexes scored and the value and dopamine at every scored hex (dopamine.csv). This replays
+            every session, so it takes a while
         learner_class (type, optional): The learner that was fit, saved by name to fit.json
         model_args (dict, optional): The arguments the learner was fit with (e.g. lam, score_at, choice_rules),
             saved to fit.json as text. score_at is also how the choices are scored
@@ -167,7 +185,7 @@ def save_hierarchical_fit(folder, fits, sessions=None, learner_class=None, model
         info (dict, optional): Anything else to save to fit.json (e.g. the fit settings)
         code (bool): Whether to save the git commit and package version that's running. Leave this False for a fit
             made earlier (e.g. picked up from a checkpoint), since we don't know which code made it
-        max_workers (int or None): How many sessions to replay at once, to get the probability of each choice.
+        max_workers (int or None): How many sessions to replay at once (with the sessions).
             1 replays them one at a time, and None uses one process per core
     """
     folder = Path(folder)
@@ -180,11 +198,19 @@ def save_hierarchical_fit(folder, fits, sessions=None, learner_class=None, model
     names, kinds = first.param_names, first.kinds
     cross_validated = first.held_out_nll is not None
 
-    # How many choices each session scored (with the sessions, from its fitted learner)
-    choices_scored = {}
+    # What a hex learner was fit to: its fitted learners have hexes_scored_ from fit_dopamine_hierarchical, or
+    # choices_scored_ from fit_choices_hierarchical (a fit from fit_hierarchical has no learners)
+    learners = [learner for fit in fits.values() for learner in fit.learners.values()]
+    fit_to = None
+    if learners:
+        fit_to = "dopamine" if hasattr(learners[0], "hexes_scored_") else "choices"
+
+    # How many choices (or hexes, for a fit to dopamine) each session scored (with the sessions, from its fitted
+    # learner)
+    scored = {}
     if sessions is not None:
-        choices_scored = {key: learner.choices_scored_
-                          for fit in fits.values() for key, learner in fit.learners.items()}
+        scored = {key: learner.hexes_scored_ if fit_to == "dopamine" else learner.choices_scored_
+                  for fit in fits.values() for key, learner in fit.learners.items()}
 
     groups, group_params, session_params, session_posteriors, starts, history = [], [], [], [], [], []
     # Loop through groups to get the rows for each one
@@ -193,8 +219,10 @@ def save_hierarchical_fit(folder, fits, sessions=None, learner_class=None, model
         row = {group_name: group, "iBIC": result.ibic, "log marginal likelihood": result.log_marginal_likelihood,
                "held-out NLL": sum(held_out.values()) if cross_validated else np.nan,
                "sessions": len(result.session_values)}
-        if choices_scored:
-            n_choices = sum(choices_scored[key] for key in result.session_values)
+        if scored and fit_to == "dopamine":
+            row["hexes scored"] = sum(scored[key] for key in result.session_values)
+        elif scored:
+            n_choices = sum(scored[key] for key in result.session_values)
             row["choices scored"] = n_choices
             row["p(choice)"] = np.exp(-sum(result.session_nll.values()) / n_choices)
         groups.append({**row, "converged": result.converged, "iterations": result.n_iterations})
@@ -214,9 +242,11 @@ def save_hierarchical_fit(folder, fits, sessions=None, learner_class=None, model
                 uncertainty[f"{name} 95% low"] = _FROM_UNBOUNDED[kind](center - 1.96 * spread)
                 uncertainty[f"{name} 95% high"] = _FROM_UNBOUNDED[kind](center + 1.96 * spread)
             row = {group_name: group, "session": label, **values.to_dict(), "NLL": result.session_nll[key]}
-            if choices_scored:
-                row["choices scored"] = choices_scored[key]
-                row["p(choice)"] = np.exp(-result.session_nll[key] / choices_scored[key])
+            if scored and fit_to == "dopamine":
+                row["hexes scored"] = scored[key]
+            elif scored:
+                row["choices scored"] = scored[key]
+                row["p(choice)"] = np.exp(-result.session_nll[key] / scored[key])
             row["held-out NLL"] = held_out.get(key, np.nan)
             session_params.append({**row, **uncertainty, "Hessian clipped": result.hessian_clipped[key]})
 
@@ -266,26 +296,30 @@ def save_hierarchical_fit(folder, fits, sessions=None, learner_class=None, model
     if starts:
         write(starts, "starts.csv", [group_name, "session", "start"])
 
-    # Replay each session at its own parameters to get the probability of each choice
+    # Replay each session at its own parameters to get the probability of each choice (or the value and dopamine at
+    # each hex, for a fit to dopamine)
     if sessions is not None:
         score_at = model_args.get("score_at", "steps")
         keys = [(group, key) for group, result in fits.items() for key in result.learners]
-        jobs = [(fits[group].learners[key], {field: sessions[key].get(field) for field in _SESSION_FIELDS},
-                 score_at, fits[group].session_nll[key]) for group, key in keys]
+        jobs = [(fits[group].learners[key], {field: sessions[key].get(field) for field in _SESSION_FIELDS[fit_to]},
+                 fit_to, score_at, fits[group].session_nll[key]) for group, key in keys]
         if max_workers == 1:
-            replays = [_session_choices(job) for job in jobs]
+            replays = [_replay_session(job) for job in jobs]
         else:
             with ProcessPoolExecutor(max_workers=max_workers) as pool:
-                replays = list(pool.map(_session_choices, jobs))
-        choices = pd.concat([pd.DataFrame(rows).assign(**{group_name: group, "session": _session_label(key)})
-                             for (group, key), rows in zip(keys, replays)])
-        # The first step of a trial has no hex the rat came from, so keep entry as whole numbers with blanks
-        write(choices.astype({"entry": "Int64"}), "choices.csv", [group_name, "session"])
+                replays = list(pool.map(_replay_session, jobs))
+        rows = pd.concat([pd.DataFrame(rows).assign(**{group_name: group, "session": _session_label(key)})
+                          for (group, key), rows in zip(keys, replays)])
+        if fit_to == "dopamine":
+            write(rows, "dopamine.csv", [group_name, "session"])
+        else:
+            # The first step of a trial has no hex the rat came from, so keep entry as whole numbers with blanks
+            write(rows.astype({"entry": "Int64"}), "choices.csv", [group_name, "session"])
 
     fit_info = {
         **(info or {}),
         "learner": learner_class.__name__ if learner_class is not None else None,
-        "model args": _describe(model_args), "parameters": dict(zip(names, kinds)),
+        "model args": _describe(model_args), "fit to": fit_to, "parameters": dict(zip(names, kinds)),
         "group name": group_name, "cross validated": cross_validated,
         "code": _code() if code else None, "environment": _environment(),
         "saved": datetime.datetime.now().isoformat(timespec="seconds"),

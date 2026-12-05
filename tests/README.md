@@ -12,7 +12,8 @@ the starting points saved from the first EM iteration, `fit_choices_hierarchical
 `test_saving.py` checks saving a hierarchical fit as plain files and loading it back
 (`src/hexmaze_rl/fitting/saving.py`): every table says the same thing as the fit itself (each group's iBIC, each
 session's parameters and NLL, the starting points, and the probability of every scored choice), and fit.json records
-which data each session came from.
+which data each session came from. It also checks the same for a fit to dopamine, where the value and dopamine saved at
+every scored hex add up to each session's NLL.
 
 `test_persistence.py` checks `PersistenceRule`: the softmax gets exactly the persistence bonus for repeating the
 last turn at a junction (and only when coming through it the same way), and fitting gets back the persistence

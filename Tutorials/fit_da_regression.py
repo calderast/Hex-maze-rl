@@ -24,12 +24,6 @@ correlated, so the per-sample likelihood (and BIC) treats the session as having 
 has: compare the regressions by how consistently one wins across sessions, not by the size of the BIC difference
 in one session. DOWNSAMPLE (e.g. to about 10 Hz) helps with this and makes the DA fits much faster.
 
-To run it:
-    1. Copy this file, tutorial_utils.py, the session files (example_data/trial_representation), and
-       results/hierarchical_conditions/choice_fit_params.csv to the server, next to a checkout of the hexmaze repo
-       (with the resolve_snapshot_entry_directions fix, or value_timeseries crashes on some sessions)
-    2. Fill in load_da below
-    3. Run: python fit_da_regression.py
 Results go in da_regression.csv (one row per session, regression, and parameter source).
 """
 import glob
@@ -43,8 +37,10 @@ import pandas as pd
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
-from hexmaze.rl import KrauszDualLearner  # noqa: E402
-from hexmaze.rl.fitting import fit_from_starts  # noqa: E402
+# Use the local source code (src/hexmaze_rl), even if hex-maze-rl is also installed
+sys.path.insert(0, os.path.join(HERE, "..", "src"))
+from hexmaze_rl import KrauszDualLearner  # noqa: E402
+from hexmaze_rl.fitting import fit_from_starts  # noqa: E402
 from tutorial_utils import load_session  # noqa: E402
 
 # The session files, the choice fit parameters, and where to save the results
